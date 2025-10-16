@@ -1,0 +1,67 @@
+{
+  "projectName": "The BOB Project",
+  "role": "Full-stack / Backend Developer",
+  "goal": "Build a modular, production-grade Node.js backend with Express and MongoDB that supports users, brands, admins, events, and payments following a unified API response format.",
+  "techStack": {
+    "runtime": "Node.js",
+    "framework": "Express.js",
+    "database": "MongoDB (Mongoose ORM)",
+    "auth": "JWT (Access + Refresh Tokens)",
+    "passwordSecurity": "bcryptjs",
+    "validation": "Joi / express-validator",
+    "envManagement": "dotenv",
+    "testingTool": "Postman",
+    "encryption": "Custom logic for frontend-backend secure exchange"
+  },
+  "folderStructure": {
+    "src": {
+      "config": "db.js (Mongo connection)",
+      "controllers": ["authController.js", "userController.js"],
+      "middlewares": ["authMiddleware.js", "errorHandler.js"],
+      "models": ["User.js", "Event.js"],
+      "routes": ["authRoutes.js", "userRoutes.js"],
+      "utils": ["responseHandler.js", "encrypt.js"],
+      "app.js": "Express app setup",
+      "server.js": "Entry point"
+    },
+    ".env": "Environment variables",
+    "package.json": "Project dependencies"
+  },
+  "apiResponseFormat": {
+    "success": {
+      "statusCode": 200,
+      "success": true,
+      "data": [],
+      "message": "_"
+    },
+    "error": {
+      "statusCode": 400,
+      "success": false,
+      "data": null,
+      "errors": [],
+      "message": "_"
+    }
+  },
+  "userModel": {
+    "fields": ["name", "email", "phone", "city", "password", "role", "status", "paymentStatus", "isEmailVerified", "isPhoneVerified", "isBrandOfTheDay", "refreshToken"],
+    "methods": ["isPasswordCorrect(password)", "generateAccessToken()", "generateRefreshToken()"],
+    "defaults": {
+      "role": "User",
+      "paymentStatus": ""
+    },
+    "passwordHashing": "bcryptjs",
+    "tokenExpiryManagedByEnv": true
+  },
+  "apiBaseUrlConvention": {
+    "baseUrl": "https://api.thebobproject.in",
+    "exampleEndpoint": "/auth/register",
+    "note": "Avoid double slashes"
+  },
+  "nextPlannedSteps": [
+    "Create authController.js (Register, Login, Refresh Token, Logout)",
+    "Create authRoutes.js",
+    "Integrate unified response handler",
+    "Setup MongoDB connection (config/db.js)",
+    "Add authentication middleware (authMiddleware.js)"
+  ]
+}
