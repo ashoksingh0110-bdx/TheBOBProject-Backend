@@ -1,15 +1,20 @@
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { User } from "../models/user.model.js";
 import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { validationResult } from "express-validator";
 import { sendMail } from "../utils/emailer.js";
 import { signupTemplate } from "../utils/templates/signup.js";
 import { generateCacheKey } from "../utils/index.js";
 import redisClient from "../utils/redisClient.js";
+import { User } from "../models/user.model.js";
+import { BasicInfo } from "../models/basicInfo.model.js";
+import { CompanyInfo } from "../models/companyInfo.model.js";
+import { Industry } from "../models/industry.model.js";
+import { Category } from "../models/category.model.js";
+import { registrationUserType } from "../utils/contants.js";
 
 // to generate access and refresh tokens
 const generateAccessAndRefreshToken = async (userId) => {
@@ -30,166 +35,215 @@ const generateAccessAndRefreshToken = async (userId) => {
   }
 };
 
-// to register a user
-const registerUser = asyncHandler(async (req, res) => {
-  let { email, username, fullName, password } = req.body;
+const verifyToken = (token, expectedValue, type) => {
+  if (!token) throw new ApiError(400, `${type} verification token missing`);
 
-  // Validate required fields
-  if ([email, name, password].some((field) => field?.trim() === "")) {
-    throw new ApiError(400, "Name, Email and Password are required");
-  }
+  try {
+    const decoded = jwt.verify(token, process.env.OTP_SECRET);
 
-  // Generate username from fullName if not provided
-  if (!username || username.trim() === "") {
-    // Example: convert full name to lowercase, remove non-alphanumeric, replace spaces with hyphens
-    username = fullName
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s]/gi, "") // remove special characters
-      .replace(/\s+/g, "."); // replace spaces with dots
-
-    // Ensure username is unique
-    let tempUsername = username;
-    let counter = 1;
-    while (await User.findOne({ username: tempUsername })) {
-      tempUsername = `${username}${counter}`;
-      counter++;
+    // Check if value matches and verified flag is true
+    if (!decoded.verified) {
+      throw new ApiError(400, `${type} not verified`);
     }
-    username = tempUsername;
-  }
+    if (decoded.value !== expectedValue) {
+      throw new ApiError(400, `${type} token does not match`);
+    }
 
-  // Check if email already exists
+    return true; // Token is valid
+  } catch (err) {
+    if (err.name === "TokenExpiredError") {
+      throw new ApiError(400, `${type} verification token expired`);
+    } else if (err.name === "JsonWebTokenError") {
+      throw new ApiError(400, `${type} verification token invalid`);
+    } else {
+      throw new ApiError(400, `${type} verification failed`);
+    }
+  }
+};
+
+const registerUser = asyncHandler(async (req, res) => {
+  // Validate request body
+  // const errors = validationResult(req);
+  // if (!errors.isEmpty()) {
+  //   throw new ApiError(400, "Validation failed", errors.array());
+  // }
+
+  const {
+    userType,
+    registrationMode,
+    name,
+    email,
+    emailVerificationToken,
+    phone,
+    phoneVerificationToken,
+    password,
+    designation,
+    shortBio,
+    linkedIn,
+    facebook,
+    twitter,
+    instagram,
+    companyName,
+    website,
+    industry,
+    category,
+    companySize,
+    gstNumber,
+    addressLine1,
+    addressLine2,
+    city,
+    state,
+    pincode,
+    companyDescription,
+    companyLinkedIn,
+    companyTwitter,
+    companyInstagram,
+    companyFacebook,
+  } = req.body;
+
+  // Verify both tokens before proceeding
+  verifyToken(emailVerificationToken, email, "Email");
+  // verifyToken(phoneVerificationToken, phone, "Phone");
+
+  // Check for existing user
   const existingUser = await User.findOne({ email });
   if (existingUser) {
-    throw new ApiError(409, "User with this email already exists");
+    throw new ApiError(409, "Email already registered");
   }
 
-  // Handle avatar upload
-  const avtarLocalPath = req.files?.avatar?.[0]?.path;
-  if (!avtarLocalPath) {
-    throw new ApiError(400, "Avatar file is required");
+  // Check for existing GST number (for brand users only)
+  if (userType === registrationUserType.brandUser && gstNumber) {
+    const existingGST = await CompanyInfo.findOne({ gstNumber: gstNumber.trim().toUpperCase() });
+    if (existingGST) {
+      throw new ApiError(409, "GST number already registered");
+    }
   }
 
-  let avatar;
-  try {
-    avatar = await uploadOnCloudinary(avtarLocalPath);
-  } catch (error) {
-    console.error("Error uploading avatar to Cloudinary:", error);
-    throw new ApiError(500, "Error while uploading avatar");
-  }
+  // Start a MongoDB transaction for atomic operations
+  const session = await mongoose.startSession();
+  session.startTransaction();
 
   try {
-    const user = await User.create({
-      username,
-      fullName,
-      email,
-      password,
-      avatar: avatar.url,
-    });
+    let user;
 
-    const createdUser = await User.findById(user._id).select(
+    if (userType === "public_user") {
+      // Handle public user registration
+      user = await User.create(
+        [
+          {
+            name,
+            email,
+            isEmailVerified: true,
+            phone,
+            isPhoneVerified: false,
+            password: registrationMode === "form" ? password : undefined,
+            role: "User",
+          },
+        ],
+        { session }
+      );
+
+      user = user[0]; // since .create() returns an array in transactions
+    } else if (userType === "brand_user") {
+      // Handle brand user registration
+      user = await User.create(
+        [
+          {
+            name,
+            email,
+            password,
+            role: "Brand",
+          },
+        ],
+        { session }
+      );
+      user = user[0];
+
+      // Create basic info
+      await BasicInfo.create(
+        [
+          {
+            user: user._id,
+            designation,
+            shortBio,
+            linkedIn,
+            facebook,
+            twitter,
+            instagram,
+            profilePicture: req.files?.profilePicture?.[0]?.path || "",
+          },
+        ],
+        { session }
+      );
+
+      // Create company info
+      await CompanyInfo.create(
+        [
+          {
+            user: user._id,
+            companyName,
+            website,
+            industry,
+            category,
+            companySize,
+            gstNumber,
+            addressLine1,
+            addressLine2,
+            city,
+            state,
+            pincode,
+            companyDescription,
+            companyLinkedIn,
+            companyTwitter,
+            companyInstagram,
+            companyFacebook,
+            companyLogo: req.files?.companyLogo?.[0]?.path || "",
+          },
+        ],
+        { session }
+      );
+    } else {
+      throw new ApiError(400, "Invalid user type");
+    }
+
+    // Commit transaction
+    await session.commitTransaction();
+    session.endSession();
+
+    const { accessToken, refreshToken } = await generateAccessAndRefreshToken(
+      user._id
+    );
+    const options = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    };
+    const registeredUser = await User.findById({ _id: user._id }).select(
       "-password -refreshToken"
     );
 
-    if (!createdUser) {
-      throw new ApiError(400, "Something went wrong while registering the user");
-    }
-
     await sendMail({
-      email: createdUser.email,
-      subject: "Account is Created!",
-      message: signupTemplate.replace("{{name}}", createdUser.fullName),
+      email: user.email,
+      subject: "Account is Created !",
+      message: signupTemplate.replace('{{name}}', user.name),
     });
 
     return res
-      .status(200)
-      .json(new ApiResponse(200, createdUser, "User registered successfully"));
+      .status(201)
+      .cookie("accessToken", accessToken, options)
+      .cookie("refreshToken", refreshToken, options)
+      .json(new ApiResponse(201, { user: registeredUser, accessToken, refreshToken }, "User registered successfully"));
   } catch (error) {
-    console.error("Error creating user:", error);
-    if (avatar) {
-      deleteFromCloudinary(avatar.public_id);
-    }
+    // Rollback transaction on error
+    await session.abortTransaction();
+    session.endSession();
+
+    console.error("Registration Error:", error);
     throw new ApiError(
-      500,
-      "Error while registering the user. Uploaded avatar deleted."
+      error.statusCode || 500,
+      error.message || "Error registering user"
     );
   }
 });
-
-
-// const registerUser = asyncHandler(async (req, res) => {
-//   const { email, username, fullName, password } = req.body;
-
-//   if (
-//     [email, username, fullName, password].some((field) => field?.trim() === "")
-//   ) {
-//     throw new ApiError(400, "All fields are required");
-//   }
-
-//   const existingUser = await User.findOne({ $or: [{ username }, { email }] });
-//   if (existingUser) {
-//     throw new ApiError(409, "User with this email or username already exits");
-//   }
-
-//   const avtarLocalPath = req.files?.avatar?.[0]?.path;
-//   // console.log("avtarLocalPath", avtarLocalPath)
-
-//   if (!avtarLocalPath) {
-//     throw new ApiError(400, "Avatar file is required");
-//   }
-
-//   // const avatar = await uploadOnCloudinary(avtarLocalPath);
-//   // const coverImage = await uploadOnCloudinary(coverImageLocalPath);
-
-//   let avatar;
-//   try {
-//     avatar = await uploadOnCloudinary(avtarLocalPath);
-//   } catch (error) {
-//     console.error("Error uploading files to Cloudinary:", error);
-//     throw new ApiError(500, "Error while uploading files");
-//   }
-
-//   if (!avatar) {
-//     throw new ApiError(400, "Avatar file is required");
-//   }
-
-//   try {
-//     const user = await User.create({
-//       username: username.toLowerCase(),
-//       fullName,
-//       email,
-//       password,
-//       avatar: avatar.url,
-//     });
-
-//     const createdUser = await User.findById({ _id: user._id }).select(
-//       "-password -refreshToken"
-//     );
-
-//     if (!createdUser) {
-//       throw new ApiError(400, "Something went wrong while registering the user");
-//     }
-
-
-//     await sendMail({
-//       email: createdUser.email,
-//       subject: "Account is Created !",
-//       message: signupTemplate.replace('{{name}}', createdUser.fullName),
-//     });
-
-//     return res
-//       .status(200)
-//       .json(new ApiResponse(200, createdUser, "User registered Successfully"));
-//   }
-//   catch (error) {
-//     console.error("Error creating user:", error);
-//     if (avatar) {
-//       deleteFromCloudinary(avatar.public_id);
-//     }
-//     throw new ApiError(500, "Error while registering the user and images are deleted");
-//   }
-// });
-
 
 const loginUser = asyncHandler(async (req, res) => {
   const { email, username, password } = req.body;
@@ -232,7 +286,7 @@ const loginUser = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         { user: loggedInUser, accessToken, refreshToken },
-        "User logged in Successfully"
+        "Logged in successfully"
       )
     );
 });
@@ -305,9 +359,9 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 });
 
 const changeCurrentPassword = asyncHandler(async (req, res) => {
-  const { oldPassword, newPassword } = req.body;
+  const { oldPassword, password } = req.body;
 
-  if (!(oldPassword || newPassword)) {
+  if (!(oldPassword || password)) {
     throw new ApiError(400, "Old password and new password are required");
   }
 
@@ -318,7 +372,7 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid old Password");
   }
 
-  user.password = newPassword;
+  user.password = password;
   await user.save({ validateBeforeSave: false });
 
   return res

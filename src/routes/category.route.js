@@ -17,7 +17,7 @@ router.post("/", categoryValidationRules, validate, createCategory);
 router.put("/:slug", categoryValidationRules, validate, updateCategory);
 router.delete("/:slug", deleteCategory);
 
-// Public / authenticated routes
+// Public routes
 router.get("/", getAllCategories);
 router.get("/:slug", getCategoryBySlug);
 

@@ -17,7 +17,7 @@ router.post("/", industryValidationRules, validate, createIndustry);
 router.put("/:slug", industryValidationRules, validate, updateIndustry);
 router.delete("/:slug", deleteIndustry);
 
-// Public / authenticated routes
+// Public routes
 router.get("/",  getAllIndustries);
 router.get("/:slug",  getIndustryBySlug);
 

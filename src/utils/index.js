@@ -1,3 +1,4 @@
+
 export const generateCacheKey = (req) => {
     let baseUrl = req.originalUrl.split('?')[0];
     baseUrl = baseUrl.replace(/^\/+|\/+$/g, '').replace(/\//g, ':');
@@ -10,3 +11,7 @@ export const generateCacheKey = (req) => {
 
     return sortedParams ? `${baseUrl}:${sortedParams}` : baseUrl;
 };
+
+
+
+

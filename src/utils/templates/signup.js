@@ -19,21 +19,25 @@ export const signupTemplate = `<!DOCTYPE html>
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
         }
         .email-header {
-            background-color: #007bff;
+            background: linear-gradient(
+    93deg,
+    var(--Body-Brand-Secondary, #e36bff) 0.17%,
+    var(--Body-Brand-Primary, #47427c) 99.83%
+  );
             color: #ffffff;
-            padding: 20px;
+            padding: 10px;
             text-align: center;
         }
         .email-header h1 {
             margin: 0;
-            font-size: 24px;
+            font-size: 20px;
         }
         .email-body {
             padding: 20px;
             color: #333333;
         }
         .email-body p {
-            margin: 0 0 15px;
+            margin: 0 0 8px 0;
             line-height: 1.6;
         }
         .email-footer {
@@ -49,13 +53,17 @@ export const signupTemplate = `<!DOCTYPE html>
         }
         .cta-button {
             display: inline-block;
-            background-color: #007bff;
+            background: linear-gradient(
+    93deg,
+    var(--Body-Brand-Secondary, #e36bff) 0.17%,
+    var(--Body-Brand-Primary, #47427c) 99.83%
+  );
             color: #ffffff;
             padding: 10px 20px;
-            border-radius: 4px;
+            border-radius: 99px;
             text-decoration: none;
             font-size: 16px;
-            margin-top: 20px;
+            margin: 10px auto;
         }
     </style>
 </head>
@@ -63,28 +71,29 @@ export const signupTemplate = `<!DOCTYPE html>
     <div class="email-container">
         <!-- Header -->
         <div class="email-header">
-            <h1>Welcome to Abc Technologies!</h1>
+            <h1>Welcome to TheBOBProject!</h1>
         </div>
 
         <!-- Body -->
         <div class="email-body">
             <p>Hi {{name}},</p>
-            <p>Thank you for signing up with <strong>Abc Technologies</strong>. We're thrilled to have you on board!</p>
+            <p>Thank you for signing up with <strong>TheBOBProject</strong>. We're thrilled to have you on board!</p>
             <p>With your account, you can now access our platform and explore the amazing features we offer.</p>
-            <p>If you have any questions or need assistance, feel free to reach out to our support team at <a href="mailto:support@abctech.com">support@abctech.com</a>.</p>
-            <p>To get started, click the button below to verify your email and complete your signup:</p>
-            <a href="[Verification Link]" class="cta-button">Verify Email</a>
+            <p>If you have any questions or need assistance, feel free to reach out to our support team at <a href="mailto:support@thebobproject.co" target="_blank">support@thebobproject.co</a>.</p>
             <p>We look forward to helping you achieve great things!</p>
-            <p>Best regards,</p>
-            <p>The Abc Technologies Team</p>
+            <p style="margin-top:30px;">Best regards,</p>
+            <p>The TheBOBProject Team</p>
         </div>
 
         <!-- Footer -->
         <div class="email-footer">
-            <p>&copy; 2025 Abc Technologies. All rights reserved.</p>
-            <p><a href="https://www.abctech.com/privacy-policy">Privacy Policy</a> | <a href="https://www.abctech.com/terms-of-service">Terms of Service</a></p>
+            <p>&copy; 2025 TheBOBProject. All rights reserved.</p>
+            <p><a href="https://www.thebobproject.co/privacy-policy" target="_blank">Privacy Policy</a> | <a href="https://www.thebobproject.co/terms-and-conditions" target="_blank">Terms & Conditions</a></p>
         </div>
     </div>
 </body>
 </html>
 `
+
+
+

@@ -2,9 +2,13 @@ import mongoose, { Schema } from "mongoose";
 
 const basicInfoSchema = new Schema(
     {
-        positionTitle: {
+        user:{
+            type:Schema.Types.ObjectId,
+            ref:"User"
+        },
+        designation: {
             type: String,
-            required: [true, 'Position/Title is required'],
+            required: [true, 'Designation is required'],
             trim: true,
         },
         shortBio: {

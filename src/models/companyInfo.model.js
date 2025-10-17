@@ -2,6 +2,10 @@ import mongoose, { Schema } from "mongoose";
 
 const companyInfoSchema = new Schema(
     {
+        user: {
+            type: Schema.Types.ObjectId,
+            ref: "User"
+        },
         companyName: {
             type: String,
             required: [true, 'Company name is required'],
@@ -14,20 +18,37 @@ const companyInfoSchema = new Schema(
         },
         industry: {
             type: Schema.Types.ObjectId,
-            ref:"Industry"
+            ref: "Industry"
         },
         category: {
             type: Schema.Types.ObjectId,
-            ref:"Category"
+            ref: "Category"
         },
-        positionTitle: {
+        gstNumber: {
             type: String,
-            required: [true, 'Position/Title is required'],
+            required: [true, "GST Number is required"],
+            unique: true, 
             trim: true,
+            uppercase: true,
         },
-        shortBio: {
+        companyDescription: {
             type: String,
-            required: [true, 'Short bio is required'],
+            required: [true, "Company description is required"]
+        },
+        addressLine1: {
+            type: String,
+        },
+        addressLine2: {
+            type: String,
+        },
+        city: {
+            type: String,
+        },
+        state: {
+            type: String,
+        },
+        pincode: {
+            type: String,
         },
         linkedIn: {
             type: String,
@@ -41,9 +62,9 @@ const companyInfoSchema = new Schema(
         instagram: {
             type: String,
         },
-        profilePicture: {
+        companyLogo: {
             type: String,
-            required: [true, 'Profile picture is required'],
+            required: [true, 'Company logo is required'],
         },
     },
     {

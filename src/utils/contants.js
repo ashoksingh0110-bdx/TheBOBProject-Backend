@@ -1,6 +1,6 @@
 export const DB_NAME = "TheBOBProject_DB"
 
-export const registrationKey = {
+export const registrationMode = {
     form: "form",
     googleAuth: "google_auth",
 }
